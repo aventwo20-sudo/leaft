@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta Leaflet</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { height: 100%; margin: 0; font-family: sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { padding: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    #map { flex: 1; } /* peta wajib punya tinggi */
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Peta Leaflet</strong>
+    <button id="btnLokasi">Lokasi Saya</button>
+    <button id="btnReset">Reset Tampilan</button>
+    <span id="info">Klik peta untuk melihat koordinat</span>
+  </header>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // 1. Inisialisasi peta (pusat: Monas, Jakarta)
+    const pusat = [-6.175392, 106.827153];
+    const map = L.map('map').setView(pusat, 13);
+
+    // 2. Peta dasar
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 3. Data lokasi: tambah atau ubah di sini
+    const lokasi = [
+      { nama: 'Monas', koordinat: [-6.175392, 106.827153] },
+      { nama: 'Kota Tua', koordinat: [-6.137645, 106.817130] },
+      { nama: 'Bundaran HI', koordinat: [-6.194957, 106.823070] }
+    ];
+
+    const grupMarker = L.layerGroup().addTo(map);
+    lokasi.forEach(item => {
+      L.marker(item.koordinat)
+        .bindPopup(`<b>${item.nama}</b><br>${item.koordinat.join(', ')}`)
+        .addTo(grupMarker);
+    });
+
+    // 4. Lingkaran (radius dalam meter)
+    const lingkaran = L.circle(pusat, {
+      radius: 1000,
+      color: 'red',
+      fillOpacity: 0.15
+    }).bindTooltip('Radius 1 km dari Monas').addTo(map);
+
+    // 5. Poligon (contoh area, bukan batas resmi)
+    const poligon = L.polygon([
+      [-6.200, 106.800],
+      [-6.200, 106.815],
+      [-6.215, 106.815],
+      [-6.215, 106.800]
+    ], { color: 'green' }).bindPopup('Contoh area').addTo(map);
+
+    // 6. Kontrol layer dan skala
+    L.control.layers(
+      { 'OpenStreetMap': osm },
+      { 'Marker': grupMarker, 'Radius': lingkaran, 'Area': poligon }
+    ).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+
+    // 7. Klik peta untuk melihat koordinat
+    const info = document.getElementById('info');
+    map.on('click', e => {
+      const teks = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+      info.textContent = 'Koordinat: ' + teks;
+      L.popup().setLatLng(e.latlng).setContent(teks).openOn(map);
+    });
+
+    // 8. Lokasi pengguna
+    let markerSaya;
+    document.getElementById('btnLokasi').addEventListener('click', () => {
+      map.locate({ setView: true, maxZoom: 16 });
+    });
+    map.on('locationfound', e => {
+      if (markerSaya) markerSaya.remove();
+      markerSaya = L.marker(e.latlng).addTo(map).bindPopup('Anda di sini').openPopup();
+    });
+    map.on('locationerror', e => alert('Gagal mengambil lokasi: ' + e.message));
+
+    // 9. Reset tampilan
+    document.getElementById('btnReset').addEventListener('click', () => {
+      map.setView(pusat, 13);
+    });
+  </script>
+</body>
+</html>
